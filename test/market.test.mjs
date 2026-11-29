@@ -70,9 +70,14 @@ check('the repository points at the plugin subdirectory',
   plugin.repository?.directory === 'plugin' && plugin.repository?.url === source.url,
   JSON.stringify(plugin.repository))
 
-// Readers need the index address
+// Readers need the index address. Check existence first: a missing README used
+// to surface as an uncaught ENOENT instead of a failed assertion.
+const readmes = ['README.md', 'README.zh.md']
+const present = readmes.filter(file => existsSync(new URL(file, root)))
+check('both READMEs exist', present.length === readmes.length,
+  `${readmes.filter(file => !present.includes(file)).join(', ')} missing`)
 check('both READMEs document an index URL',
-  ['README.md', 'README.zh.md'].every(file => readText(file).includes('market/index.json')))
+  present.length === readmes.length && present.every(file => readText(file).includes('market/index.json')))
 check('the changelog mentions the version it publishes',
   readText('CHANGELOG.md').includes(`## ${top.version}`))
 
