@@ -60,7 +60,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/Miles22ui/dsh-prompt-hone",
-            "commit": "73011d9c51155a31fa23e8978428a1940ddc0686",
+            "commit": "c6d2cc3abc4ffe96edf521db80bb39fa2f584a96",
             "path": "plugin"
           },
           "engines": {
