@@ -71,7 +71,7 @@ const ctx = {
 ctx.inject = (deps, callback) => { callback(ctx); return { dispose: () => {} } }
 ctx.get = name => (name === 'remote'
   ? ctx.remote
-  : name === 'remote.commands' ? ctx.remote.commands : undefined)
+  : name === 'remote:commands' ? ctx.remote.commands : undefined)
 mod.apply(ctx)
 const registration = registrations.find(r => r.options !== undefined)
 const Control = registration.component
@@ -254,7 +254,7 @@ function sparkleButton(tree) {
   })()
   await sparkleButton(probeTree).props.onClick()
   const after = renderBroken()
-  check('missing remote names the accessors it tried', after.includes('通道不可用') && after.includes('remote.commands'), after)
+  check('missing remote names the accessors it tried', after.includes('通道不可用') && after.includes('remote:commands'), after)
 }
 
 // 8b. a service tracker that throws on access is reported, not swallowed
@@ -282,14 +282,14 @@ function sparkleButton(tree) {
   check('throwing service reports the accessor that threw', after.includes('通道不可用') && after.includes('ctx.remote'), after)
 }
 
-// 8c. only `remote.commands` is reachable, like a namespaced Cordis service
+// 8c. only the 0.4 `remote:commands` namespace is reachable
 {
   slots = []; setDraftCalls.length = 0; remoteCalls.length = 0
   const namespaceControls = []
   const namespaceCtx = {
     on: () => () => {},
     slots: { inject: (n, cb) => { cb() }, register: (o, c) => { namespaceControls.push(c); return () => {} } },
-    get: name => (name === 'remote.commands'
+    get: name => (name === 'remote:commands'
       ? { execute: (...args) => { remoteCalls.push(args); return executeImpl(...args) } }
       : undefined),
     inject: () => ({}),
@@ -305,7 +305,33 @@ function sparkleButton(tree) {
     })
   }
   await sparkleButton(makeTree()).props.onClick()
-  check('a namespace-only Remote still works', setDraftCalls[0] === '改写结果', JSON.stringify(setDraftCalls))
+  check('the colon-namespaced Remote works', setDraftCalls[0] === '改写结果', JSON.stringify(setDraftCalls))
+}
+
+// 8c2. older hosts publish only `remote.commands`; the fallback must keep them working
+{
+  slots = []; setDraftCalls.length = 0; remoteCalls.length = 0
+  const namespaceControls = []
+  const legacyCtx = {
+    on: () => () => {},
+    slots: { inject: (n, cb) => { cb() }, register: (o, c) => { namespaceControls.push(c); return () => {} } },
+    get: name => (name === 'remote.commands'
+      ? { execute: (...args) => { remoteCalls.push(args); return executeImpl(...args) } }
+      : undefined),
+    inject: () => ({}),
+  }
+  mod.apply(legacyCtx)
+  const LegacyControl = namespaceControls[0]
+  const makeTree = () => {
+    cursor = 0
+    return LegacyControl({
+      useInput: selector => selector({ draft: '旧命名空间草稿', phase: 'plain' }),
+      inputActions: { setDraft: value => setDraftCalls.push(value) },
+      sessionId: 's', locked: false,
+    })
+  }
+  await sparkleButton(makeTree()).props.onClick()
+  check('the dotted namespace still works on older hosts', setDraftCalls[0] === '改写结果', JSON.stringify(setDraftCalls))
 }
 
 // 8d. a draft with reference chips is never replaced (setDraft would drop them)

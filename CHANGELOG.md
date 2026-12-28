@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0
+
+Runs on DSH 0.4 again.
+
+- DSH 0.4 renamed the Cordis associated service key `remote.commands` to `remote:commands`. The client
+  captures the new key first and keeps the dotted key as a fallback, so one bundle spans 0.2.2-rc.5
+  through the 0.4 line.
+- `engines.dsh` is now `>=0.2.2-rc.5 <0.5.0-0`. The `-0` matters: DSH matches with prereleases included,
+  so a plain `<0.5.0` would also admit `0.5.0-rc.1`. The old `<0.3.0` ceiling is what made the market
+  refuse this bundle on DSH 0.4.0-rc.1.
+- The Host and Client surfaces the bundle uses still exist in 0.4: `ctx.commands.register`, `ctx.llm.stream`,
+  `agent.model.current()`, `InputActions`, `command/executed`, the composer slot and the bundle settings
+  slot. No behavior, settings or stored data changed.
+
+
 ## 0.12.0
 
 Back to one click: the 0.10 line is removed.

@@ -5,7 +5,7 @@
 一个 DeepSeek Harness 插件：**原地润色输入框草稿**。写完一句话，点 ✨，它变成结构化、可执行的提示词，
 停在输入框里等你改或直接发。另外附带一份可移植的 `SKILL.md`，给没有输入框可改的 agent 用。
 
-[![ci](https://github.com/Miles22ui/dsh-prompt-hone/actions/workflows/ci.yml/badge.svg)](https://github.com/Miles22ui/dsh-prompt-hone/actions/workflows/ci.yml) ![dsh](https://img.shields.io/badge/tested%20on-DSH%200.2.2--rc.5-blue)
+[![ci](https://github.com/Miles22ui/dsh-prompt-hone/actions/workflows/ci.yml/badge.svg)](https://github.com/Miles22ui/dsh-prompt-hone/actions/workflows/ci.yml) ![dsh](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.4.x-blue)
 
 ![改前与改后：输入框里的草稿，以及改写后的结构化提示词（旁边有撤销）](docs/demo.png)
 
@@ -18,7 +18,7 @@ skill 能在**对话里**改写提示词，但改不了你正在打字的那段�
 
 ## 安装
 
-**要求**：DSH `>=0.2.2-rc.5`（实测于 `0.2.2-rc.5`）。Node 只用于跑测试。
+**要求**：DSH `>=0.2.2-rc.5 <0.5.0-0`（已对照 `0.4.0-rc.1` 检查 API）。Node 只用于跑测试。
 
 ### 从插件市场索引安装（推荐）
 
@@ -63,7 +63,7 @@ skill 能在**对话里**改写提示词，但改不了你正在打字的那段�
 ## 它是怎么跑通的
 
 ```
-✨  →  ctx.get('remote.commands').execute('/polish --medium <草稿>')
+✨  →  ctx.get('remote:commands').execute('/polish --medium <草稿>')
     →  Host：在会话模型上跑一次 ctx.llm.stream()
     →  命令结果带回改写文本
     →  inputActions.setDraft()（整段）或 insertText()（选区）
@@ -92,8 +92,9 @@ npm test
 
 ## 已知限制
 
-- 客户端依赖 DSH 的内部入口（`ctx.get('remote.commands')`、`command/executed`、`inputActions`）。
-  DSH 升级可能打破它；届时插件会报「通道不可用」而不是静默失败，`engines.dsh` 会在安装时拦截不兼容版本。
+- 客户端依赖 DSH 的内部入口（`ctx.get('remote:commands')`，DSH 0.4 之前回退到 `remote.commands`；另有
+  `command/executed`、`inputActions`）。DSH 升级可能打破它；届时插件会报「通道不可用」而不是静默失败，
+  `engines.dsh` 会在安装时拦截不兼容版本。
 - 不保留引用胶囊，遇到就拒绝替换。
 - 每次润色都是一次真实模型请求，按量计费；草稿会发给你选中的服务商。
 - 草稿是作为 `/polish` 的参数字符串传过去的，因此**会写进会话日志**——即使你最后没有发送。这保留了

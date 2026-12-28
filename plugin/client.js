@@ -272,7 +272,7 @@ window.__ModuleLoader__.load({
      * (`{ ok: true, value: { commandId, result } }`), but a differently
      * wrapped call must not surface as an opaque TypeError, so raw
      * `CommandResult` and `{ result }` shapes are accepted too.
-     * @param outcome - value returned by `remote.commands.execute`.
+     * @param outcome - value returned by the commands Remote's `execute`.
      * @returns the command result, a refusal, or a missing-call marker.
      */
     function unwrap(outcome) {
@@ -324,8 +324,11 @@ window.__ModuleLoader__.load({
      * Find the commands namespace.
      *
      * Namespaces are separate service keys in Cordis — the shipped speech
-     * plugin injects `remote.speech` — so `remote.commands` is tried as its own
-     * service before falling back to a property on the base client.
+     * plugin injects `remote:speech` — so the commands namespace is tried as
+     * its own service before falling back to a property on the base client.
+     * DSH 0.4 renamed associated service keys from `remote.commands` to
+     * `remote:commands`; the dotted spelling stays as a fallback for older
+     * hosts, where the colon form does not exist.
      * @param holder - namespace captured from `ctx.inject`.
      * @param ctx - Client plugin context.
      * @returns the commands face and a short report of what was tried.
@@ -335,9 +338,12 @@ window.__ModuleLoader__.load({
       const usable = value => (typeof value?.execute === 'function' ? value : undefined)
       const fromInject = usable(readValue(tried, 'inject', () => holder.commands))
       if (fromInject !== undefined) return { commands: fromInject, tried: tried.join(' ') }
-      const byKey = usable(readValue(tried, "get('remote.commands')", () => (
-        typeof ctx.get === 'function' ? ctx.get('remote.commands') : undefined)))
+      const byKey = usable(readValue(tried, "get('remote:commands')", () => (
+        typeof ctx.get === 'function' ? ctx.get('remote:commands') : undefined)))
       if (byKey !== undefined) return { commands: byKey, tried: tried.join(' ') }
+      const byLegacyKey = usable(readValue(tried, "get('remote.commands')", () => (
+        typeof ctx.get === 'function' ? ctx.get('remote.commands') : undefined)))
+      if (byLegacyKey !== undefined) return { commands: byLegacyKey, tried: tried.join(' ') }
       const base = readValue(tried, "get('remote')", () => (
         typeof ctx.get === 'function' ? ctx.get('remote') : undefined))
         ?? readValue(tried, 'ctx.remote', () => ctx.remote)
@@ -771,15 +777,21 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'remote'],
       apply(ctx) {
         // Cordis resolves services through a context tracker, so the supported
-        // way to reach one is a scope that declares it. `remote.commands` is
-        // tried as its own namespace key first, because namespaces are separate
-        // services; the base client stays as the fallback.
-        const holder = { commands: undefined }
+        // way to reach one is a scope that declares it. Namespaces are separate
+        // services. DSH 0.4 uses the `:` separator (`remote:commands`); older
+        // hosts only publish the dotted key, which 0.4 still accepts through
+        // its transitional normalization. Capture the new key first and keep
+        // the old one as the fallback so one bundle spans both.
+        const holder = { commands: undefined, commandsSource: undefined }
         const capture = (key) => {
           try {
             ctx.inject([key], (scope) => {
               try {
-                holder.commands = typeof scope.get === 'function' ? scope.get(key) : scope[key]
+                const value = typeof scope.get === 'function' ? scope.get(key) : scope[key]
+                if (typeof value?.execute !== 'function') return
+                if (key === 'remote.commands' && holder.commandsSource === 'remote:commands') return
+                holder.commands = value
+                holder.commandsSource = key
               } catch (reason) {
                 console.warn(`[prompt-hone] injected ${key} but could not read it:`, reason)
               }
@@ -788,6 +800,7 @@ window.__ModuleLoader__.load({
             console.warn(`[prompt-hone] could not inject ${key}:`, reason)
           }
         }
+        capture('remote:commands')
         capture('remote.commands')
         // Two entries per Session: the button path and the typed `/polish` path.
         const writers = new Map()

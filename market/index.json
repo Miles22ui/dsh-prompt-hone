@@ -55,8 +55,8 @@
       },
       "versions": [
         {
-          "version": "0.12.0",
-          "publishTimestamp": 1795607217,
+          "version": "0.13.0",
+          "publishTimestamp": 1798476292,
           "source": {
             "type": "git",
             "url": "https://github.com/Miles22ui/dsh-prompt-hone",
@@ -64,7 +64,7 @@
             "path": "plugin"
           },
           "engines": {
-            "dsh": ">=0.2.2-rc.5 <0.3.0"
+            "dsh": ">=0.2.2-rc.5 <0.5.0-0"
           }
         }
       ]
